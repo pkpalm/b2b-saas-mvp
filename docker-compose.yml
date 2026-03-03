@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+
+  postgres:
+    image: postgres:15
+    container_name: saas_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: saasdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: ./src/Api
+    container_name: saas_api
+    depends_on:
+      - postgres
+    environment:
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=saasdb;Username=postgres;Password=postgres
+      Jwt__Key: DEV_SECRET_KEY
+    ports:
+      - "5000:8080"
+
+  chatservice:
+    build:
+      context: ./src/ChatService
+    container_name: saas_chat
+    depends_on:
+      - postgres
+    environment:
+      DB_URL: postgres://postgres:postgres@postgres:5432/saasdb
+      JWT_SECRET: DEV_SECRET_KEY
+    ports:
+      - "8081:8081"
+
+  frontend:
+    build:
+      context: ./src/Frontend
+    container_name: saas_frontend
+    depends_on:
+      - api
+      - chatservice
+    ports:
+      - "5173:5173"
+
+volumes:
+  postgres_data:
